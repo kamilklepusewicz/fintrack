@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   backend:
     build:
@@ -7,6 +5,10 @@ services:
       dockerfile: Dockerfile
     ports:
       - "5074:8080"
+    environment:
+      - ConnectionStrings__DefaultConnection=Data Source=/app/database/fintrack.db
+    volumes:
+      - ./backend/database:/app/database
 
   frontend:
     build:
@@ -18,4 +20,4 @@ services:
       - backend
 
 volumes:
-  fintrack_db:
+  fintrack_data:

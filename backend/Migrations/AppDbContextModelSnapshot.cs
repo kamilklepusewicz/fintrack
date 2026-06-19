@@ -28,6 +28,7 @@ namespace backend.Migrations
 
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
+                        .HasMaxLength(3)
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("CurrentBalance")
@@ -38,10 +39,12 @@ namespace backend.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Type")
                         .IsRequired()
+                        .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("UserId")
@@ -51,7 +54,12 @@ namespace backend.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Accounts");
+                    b.ToTable("Accounts", t =>
+                        {
+                            t.HasCheckConstraint("CK_Accounts_CurrencyCode_Allowed", "CurrencyCode IN ('PLN', 'EUR', 'USD', 'GBP', 'CHF')");
+
+                            t.HasCheckConstraint("CK_Accounts_InitialBalance_NotNegative", "InitialBalance >= 0");
+                        });
                 });
 
             modelBuilder.Entity("backend.Models.Category", b =>
@@ -62,10 +70,12 @@ namespace backend.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Type")
                         .IsRequired()
+                        .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("UserId")
@@ -75,7 +85,10 @@ namespace backend.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Categories");
+                    b.ToTable("Categories", t =>
+                        {
+                            t.HasCheckConstraint("CK_Categories_Type_Allowed", "Type IN ('Przychód', 'Wydatek')");
+                        });
                 });
 
             modelBuilder.Entity("backend.Models.ExchangeRate", b =>
@@ -89,6 +102,7 @@ namespace backend.Migrations
 
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
+                        .HasMaxLength(3)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("Date")
@@ -99,11 +113,17 @@ namespace backend.Migrations
 
                     b.Property<string>("Source")
                         .IsRequired()
+                        .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.ToTable("ExchangeRates");
+                    b.ToTable("ExchangeRates", t =>
+                        {
+                            t.HasCheckConstraint("CK_ExchangeRates_CurrencyCode_Allowed", "CurrencyCode IN ('EUR', 'USD', 'GBP', 'CHF')");
+
+                            t.HasCheckConstraint("CK_ExchangeRates_Rate_Positive", "Rate > 0");
+                        });
                 });
 
             modelBuilder.Entity("backend.Models.Transaction", b =>
@@ -129,6 +149,7 @@ namespace backend.Migrations
 
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
+                        .HasMaxLength(3)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("Date")
@@ -136,6 +157,7 @@ namespace backend.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
+                        .HasMaxLength(250)
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("ExchangeRate")
@@ -143,6 +165,7 @@ namespace backend.Migrations
 
                     b.Property<string>("Type")
                         .IsRequired()
+                        .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("UserId")
@@ -156,7 +179,14 @@ namespace backend.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Transactions");
+                    b.ToTable("Transactions", t =>
+                        {
+                            t.HasCheckConstraint("CK_Transactions_Amount_Positive", "Amount > 0");
+
+                            t.HasCheckConstraint("CK_Transactions_CurrencyCode_Allowed", "CurrencyCode IN ('PLN', 'EUR', 'USD', 'GBP', 'CHF')");
+
+                            t.HasCheckConstraint("CK_Transactions_Type_Allowed", "Type IN ('Przychód', 'Wydatek')");
+                        });
                 });
 
             modelBuilder.Entity("backend.Models.User", b =>
@@ -170,6 +200,7 @@ namespace backend.Migrations
 
                     b.Property<string>("Email")
                         .IsRequired()
+                        .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PasswordHash")
@@ -177,6 +208,9 @@ namespace backend.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
 
                     b.ToTable("Users");
                 });

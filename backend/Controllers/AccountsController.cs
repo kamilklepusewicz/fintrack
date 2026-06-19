@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using backend.Data;
+using backend.DTOs;
 using backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,40 +20,87 @@ public class AccountsController : ControllerBase
         _context = context;
     }
 
-    private int GetUserId() => int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
+    private int GetUserId()
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrEmpty(userIdClaim))
+        {
+            throw new UnauthorizedAccessException("Brak identyfikatora użytkownika w tokenie.");
+        }
+
+        return int.Parse(userIdClaim);
+    }
 
     [HttpGet]
     public async Task<IActionResult> GetAccounts()
     {
-        int userId = GetUserId();
-        var accounts = await _context.Accounts.Where(a => a.UserId == userId).ToListAsync();
+        var userId = GetUserId();
+
+        var accounts = await _context.Accounts
+            .Where(a => a.UserId == userId)
+            .OrderBy(a => a.Name)
+            .ToListAsync();
+
         return Ok(accounts);
     }
 
     [HttpPost]
-    public async Task<IActionResult> AddAccount(Account account)
+    public async Task<IActionResult> AddAccount(CreateAccountDto dto)
     {
-        account.UserId = GetUserId(); 
-        account.CurrentBalance = account.InitialBalance;
-        account.CreatedAt = DateTime.UtcNow;
+        var userId = GetUserId();
+
+        var name = dto.Name.Trim();
+        var currencyCode = dto.CurrencyCode.Trim().ToUpper();
+
+        var exists = await _context.Accounts.AnyAsync(a =>
+            a.UserId == userId &&
+            a.Name.ToLower() == name.ToLower());
+
+        if (exists)
+        {
+            return BadRequest(new { message = "Konto o takiej nazwie już istnieje." });
+        }
+
+        var account = new Account
+        {
+            UserId = userId,
+            Name = name,
+            CurrencyCode = currencyCode,
+            InitialBalance = dto.InitialBalance,
+            CurrentBalance = dto.InitialBalance,
+            Type = dto.Type.Trim(),
+            CreatedAt = DateTime.UtcNow
+        };
 
         _context.Accounts.Add(account);
         await _context.SaveChangesAsync();
+
         return Ok(account);
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteAccount(int id)
     {
-        int userId = GetUserId();
-        var account = await _context.Accounts.FirstOrDefaultAsync(a => a.Id == id && a.UserId == userId);
-        if (account == null) return NotFound("Konto nie istnieje.");
+        var userId = GetUserId();
 
-        var relatedTransactions = _context.Transactions.Where(t => t.AccountId == id);
+        var account = await _context.Accounts
+            .FirstOrDefaultAsync(a => a.Id == id && a.UserId == userId);
+
+        if (account == null)
+        {
+            return NotFound(new { message = "Konto nie istnieje lub nie należy do Ciebie." });
+        }
+
+        var relatedTransactions = await _context.Transactions
+            .Where(t => t.AccountId == id && t.UserId == userId)
+            .ToListAsync();
+
         _context.Transactions.RemoveRange(relatedTransactions);
-
         _context.Accounts.Remove(account);
+
         await _context.SaveChangesAsync();
-        return Ok();
+
+        return Ok(new { message = "Konto zostało usunięte." });
     }
 }

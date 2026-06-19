@@ -220,3 +220,10 @@ C:\Users\Kamil\Desktop\Studia\SEM6\Platformy Programistyczne\projekt\backend.Tes
 C:\Users\Kamil\Desktop\Studia\SEM6\Platformy Programistyczne\projekt\backend.Tests\bin\Debug\net10.0\Microsoft.Extensions.Logging.Abstractions.dll
 C:\Users\Kamil\Desktop\Studia\SEM6\Platformy Programistyczne\projekt\backend.Tests\bin\Debug\net10.0\Microsoft.Extensions.Options.dll
 C:\Users\Kamil\Desktop\Studia\SEM6\Platformy Programistyczne\projekt\backend.Tests\bin\Debug\net10.0\Microsoft.Extensions.Primitives.dll
+C:\Users\Kamil\Desktop\Studia\SEM6\Platformy Programistyczne\projekt\backend.Tests\bin\Debug\net10.0\docfx.json
+C:\Users\Kamil\Desktop\Studia\SEM6\Platformy Programistyczne\projekt\backend.Tests\bin\Debug\net10.0\_site\api\toc.json
+C:\Users\Kamil\Desktop\Studia\SEM6\Platformy Programistyczne\projekt\backend.Tests\bin\Debug\net10.0\_site\docs\toc.json
+C:\Users\Kamil\Desktop\Studia\SEM6\Platformy Programistyczne\projekt\backend.Tests\bin\Debug\net10.0\_site\manifest.json
+C:\Users\Kamil\Desktop\Studia\SEM6\Platformy Programistyczne\projekt\backend.Tests\bin\Debug\net10.0\_site\search-stopwords.json
+C:\Users\Kamil\Desktop\Studia\SEM6\Platformy Programistyczne\projekt\backend.Tests\bin\Debug\net10.0\_site\toc.json
+C:\Users\Kamil\Desktop\Studia\SEM6\Platformy Programistyczne\projekt\backend.Tests\bin\Debug\net10.0\backend.xml

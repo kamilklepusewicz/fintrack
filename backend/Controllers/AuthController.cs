@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using backend.Data;
+using backend.DTOs;
 using backend.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -22,60 +23,73 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    public async Task<IActionResult> Register(UserDto model)
+    public async Task<IActionResult> Register(RegisterDto dto)
     {
-        if (await _context.Users.AnyAsync(u => u.Email == model.Email))
-            return BadRequest("Użytkownik o takim adresie e-mail już istnieje.");
+        var email = dto.Email.Trim().ToLower();
+
+        if (await _context.Users.AnyAsync(u => u.Email == email))
+        {
+            return BadRequest(new { message = "Użytkownik o takim adresie e-mail już istnieje." });
+        }
 
         var user = new User
-         {
-            Email = model.Email,
-            PasswordHash = model.Password
+        {
+            Email = email,
+            PasswordHash = dto.Password
         };
 
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
 
-        _context.Accounts.Add(new Account 
-        { 
-            UserId = user.Id, 
-            Name = "Portfel Główny", 
-            CurrencyCode = "PLN", 
-            Type = "Gotówka" 
-        });
+        var defaultAccount = new Account
+        {
+            UserId = user.Id,
+            Name = "Portfel Główny",
+            CurrencyCode = "PLN",
+            InitialBalance = 0,
+            CurrentBalance = 0,
+            Type = "Gotówka"
+        };
+
+        _context.Accounts.Add(defaultAccount);
         await _context.SaveChangesAsync();
 
-        return Ok(new { message = "Rejestracja pomyślna" });
+        return Ok(new { message = "Rejestracja pomyślna." });
     }
 
     [HttpPost("login")]
-    public async Task<IActionResult> Login(UserDto model)
+    public async Task<IActionResult> Login(LoginDto dto)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == model.Email && u.PasswordHash == model.Password);
-        if (user == null)
-            return Unauthorized("Nieprawidłowy e-mail lub hasło.");
+        var email = dto.Email.Trim().ToLower();
 
-        // Generowanie tokena JWT ważnego przez 7 dni
+        var user = await _context.Users
+            .FirstOrDefaultAsync(u => u.Email == email && u.PasswordHash == dto.Password);
+
+        if (user == null)
+        {
+            return Unauthorized(new { message = "Nieprawidłowy e-mail lub hasło." });
+        }
+
         var tokenHandler = new JwtSecurityTokenHandler();
         var key = Encoding.ASCII.GetBytes(JwtSecret);
+
         var tokenDescriptor = new SecurityTokenDescriptor
         {
-            Subject = new ClaimsIdentity(new[] { 
+            Subject = new ClaimsIdentity(new[]
+            {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Email, user.Email)
             }),
             Expires = DateTime.UtcNow.AddDays(7),
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+            SigningCredentials = new SigningCredentials(
+                new SymmetricSecurityKey(key),
+                SecurityAlgorithms.HmacSha256Signature
+            )
         };
+
         var token = tokenHandler.CreateToken(tokenDescriptor);
         var tokenString = tokenHandler.WriteToken(token);
 
         return Ok(new { Token = tokenString, Email = user.Email });
     }
-}
-
-public class UserDto
-{
-    public string Email { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
 }
