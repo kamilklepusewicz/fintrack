@@ -1,5 +1,6 @@
 using System.Text;
 using backend.Data;
+using backend.Middleware;
 using backend.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -7,13 +8,12 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-Directory.CreateDirectory("db");
+Directory.CreateDirectory("database");
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite("Data Source=db/fintrack.db"));
-
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite("Data Source=fintrack.db"));
+    options.UseSqlite(connectionString));
 
 builder.Services.AddCors(options =>
 {
@@ -28,6 +28,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddHttpClient<NbpService>(client =>
 {
     client.BaseAddress = new Uri("https://api.nbp.pl/api/");
+    client.Timeout = TimeSpan.FromSeconds(10);
 });
 
 var jwtSecret = "SuperTajnyKluczDoSzyfrowaniaTokenowFinTrack2026!!!";
@@ -51,36 +52,46 @@ builder.Services.AddAuthentication(x =>
     };
 });
 
+builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddControllers();
-
 var app = builder.Build();
+
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated();
+
+    db.Database.Migrate();
 
     if (!db.Users.Any())
     {
-        db.Users.Add(new backend.Models.User { Email = "test@test.pl", PasswordHash = "dummyhash" });
+        db.Users.Add(new backend.Models.User
+        {
+            Email = "test@test.pl",
+            PasswordHash = "dummyhash"
+        });
+
         db.SaveChanges();
     }
 
     if (!db.Accounts.Any())
     {
         var user = db.Users.First();
-        db.Accounts.Add(new backend.Models.Account 
-        { 
-            UserId = user.Id, 
-            Name = "Portfel Główny", 
-            CurrencyCode = "PLN", 
-            InitialBalance = 0, 
-            CurrentBalance = 0, 
-            Type = "Gotówka" 
+
+        db.Accounts.Add(new backend.Models.Account
+        {
+            UserId = user.Id,
+            Name = "Portfel Główny",
+            CurrencyCode = "PLN",
+            InitialBalance = 0,
+            CurrentBalance = 0,
+            Type = "Gotówka",
+            CreatedAt = DateTime.UtcNow
         });
+
         db.SaveChanges();
     }
 
@@ -92,17 +103,15 @@ using (var scope = app.Services.CreateScope())
             new backend.Models.Category { Name = "Rozrywka", Type = "Wydatek" },
             new backend.Models.Category { Name = "Wynagrodzenie", Type = "Przychód" }
         );
+
         db.SaveChanges();
     }
 }
 
 app.UseCors("AllowReact");
 
-if (app.Environment.IsDevelopment() || true)
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.UseAuthentication();
 app.UseAuthorization();

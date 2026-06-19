@@ -8,6 +8,20 @@ function LoginPage({ onLogin }) {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
+  const getErrorMessage = async (response, fallback) => {
+    const data = await response.json().catch(() => null);
+
+    if (data?.message) {
+      return data.message;
+    }
+
+    if (data?.errors) {
+      return Object.values(data.errors).flat().join(' ');
+    }
+
+    return fallback;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -16,7 +30,10 @@ function LoginPage({ onLogin }) {
       const response = await fetch('http://localhost:5074/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({
+          email: email.trim(),
+          password
+        })
       });
 
       if (response.ok) {
@@ -24,11 +41,12 @@ function LoginPage({ onLogin }) {
         onLogin(data.token, data.email);
         navigate('/');
       } else {
-        const msg = await response.text();
-        setError(msg || 'Błędny e-mail lub hasło.');
+        const message = await getErrorMessage(response, 'Błędny e-mail lub hasło.');
+        setError(message);
       }
     } catch (error) {
-      setError('Brak połączenia z serwerem.', error);
+      console.error(error);
+      setError('Brak połączenia z serwerem.');
     }
   };
 
@@ -36,21 +54,45 @@ function LoginPage({ onLogin }) {
     <Container className="d-flex align-items-center justify-content-center" style={{ minHeight: '80vh' }}>
       <Card className="shadow-sm border-0" style={{ width: '100%', maxWidth: '400px' }}>
         <Card.Body className="p-4">
-          <h3 className="text-center mb-4"><i className="bi bi-shield-lock text-primary me-2"></i>Zaloguj się</h3>
+          <h3 className="text-center mb-4">
+            <i className="bi bi-shield-lock text-primary me-2"></i>Zaloguj się
+          </h3>
+
           {error && <Alert variant="danger">{error}</Alert>}
+
           <Form onSubmit={handleSubmit}>
             <Form.Group className="mb-3">
               <Form.Label>E-mail</Form.Label>
-              <Form.Control type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="user@test.pl" />
+              <Form.Control
+                type="email"
+                required
+                maxLength={150}
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="user@test.pl"
+              />
             </Form.Group>
+
             <Form.Group className="mb-4">
               <Form.Label>Hasło</Form.Label>
-              <Form.Control type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" />
+              <Form.Control
+                type="password"
+                required
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="••••••••"
+              />
             </Form.Group>
-            <Button variant="primary" type="submit" className="w-100 fw-bold mb-3">Zaloguj</Button>
+
+            <Button variant="primary" type="submit" className="w-100 fw-bold mb-3">
+              Zaloguj
+            </Button>
           </Form>
+
           <div className="text-center">
-            <small className="text-muted">Nie masz konta? <Link to="/register">Zarejestruj się</Link></small>
+            <small className="text-muted">
+              Nie masz konta? <Link to="/register">Zarejestruj się</Link>
+            </small>
           </div>
         </Card.Body>
       </Card>
